@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { apiClient } from "@/lib/api";
 import type { BilibiliAuthStatus } from "@/lib/types";
+import { toast } from "sonner";
 
 const isUnsupportedStatus = (statusCode: number | undefined) =>
   statusCode === 400 || statusCode === 404 || statusCode === 403;
 
 /** Loads and refreshes the Bilibili account auth status for admins. */
 export function useBilibiliAuth(isAuthenticated: boolean, userRole: string) {
+  const { t } = useTranslation();
   const [bilibiliButtonVisible, setBilibiliButtonVisible] = useState(false);
   const [bilibiliAuthStatus, setBilibiliAuthStatus] =
     useState<BilibiliAuthStatus | null>(null);
@@ -74,11 +77,26 @@ export function useBilibiliAuth(isAuthenticated: boolean, userRole: string) {
     }
   };
 
+  const logoutBilibili = async () => {
+    try {
+      const status = await apiClient.logoutBilibili();
+      setBilibiliAuthStatus(status);
+      toast.success(t("bilibiliAuth.logoutSuccess"));
+    } catch (error: any) {
+      if (error?.response?.status === 409) {
+        toast.error(t("bilibiliAuth.logoutBusy"));
+        return;
+      }
+      toast.error(t("bilibiliAuth.logoutFailed"));
+    }
+  };
+
   return {
     bilibiliButtonVisible,
     bilibiliAuthStatus,
     setBilibiliAuthStatus,
     setBilibiliButtonVisible,
-    refreshBilibiliStatus
+    refreshBilibiliStatus,
+    logoutBilibili
   };
 }

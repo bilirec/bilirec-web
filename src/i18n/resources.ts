@@ -13,7 +13,8 @@ export const resources = {
         themeDark: "深色",
         themeSystem: "跟隨系統",
         switchTheme: "切換主題",
-        search: "搜尋"
+        search: "搜尋",
+        cancel: "取消"
       },
       nav: {
         records: "錄製管理",
@@ -93,7 +94,14 @@ export const resources = {
         confirmChecking: "正在確認…",
         confirmNotReady: "尚未完成登入，請確認後再試",
         qrLink: "掃碼連結",
-        startFailed: "初始化 Bilibili 登入失敗"
+        startFailed: "初始化 Bilibili 登入失敗",
+        logout: "登出",
+        logoutConfirmTitle: "登出 Bilibili 帳號",
+        logoutConfirmDescription:
+          "這台機器會忘記目前的 Bilibili 帳號。正在進行的錄製不會中斷，之後需要登入的請求會以未登入狀態進行。",
+        logoutSuccess: "已登出 Bilibili 帳號",
+        logoutFailed: "登出 Bilibili 帳號失敗",
+        logoutBusy: "Bilibili 登入進行中，請稍後再登出"
       },
       about: {
         title: "關於 Bilirec",
@@ -600,6 +608,7 @@ export const resources = {
         themeSystem: "跟随系统",
         switchTheme: "切换主题",
         search: "搜索",
+        cancel: "取消",
         logoutSuccess: "已登出",
         copyRoomIdSuccess: "已复制 直播间 ID: {{roomId}}",
         copyRoomIdFailed: "复制 直播间 ID 失败"
@@ -682,7 +691,14 @@ export const resources = {
         confirmChecking: "正在确认…",
         confirmNotReady: "尚未完成登录，请确认后再试",
         qrLink: "扫码链接",
-        startFailed: "初始化 Bilibili 登录失败"
+        startFailed: "初始化 Bilibili 登录失败",
+        logout: "退出登录",
+        logoutConfirmTitle: "退出 Bilibili 账号",
+        logoutConfirmDescription:
+          "这台机器会忘记当前的 Bilibili 账号。正在进行的录制不会中断，之后需要登录的请求会以未登录状态进行。",
+        logoutSuccess: "已退出 Bilibili 账号",
+        logoutFailed: "退出 Bilibili 账号失败",
+        logoutBusy: "Bilibili 登录进行中，请稍后再退出"
       },
       about: {
         title: "关于 Bilirec",

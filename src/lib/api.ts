@@ -680,6 +680,11 @@ class ApiClient {
     return response.data;
   }
 
+  async logoutBilibili(): Promise<BilibiliAuthStatus> {
+    const response = await this.client.post<BilibiliAuthStatus>('/auth/bilibili/logout');
+    return response.data;
+  }
+
   async getVersion(): Promise<ServerVersionResult> {
     const response = await this.client.get<ServerVersionResult>("/version");
     if (!isServerVersionResult(response.data)) {

@@ -211,6 +211,7 @@ function App() {
           bilibiliAuthStatus={bilibili.bilibiliAuthStatus}
           onRefreshBilibiliStatus={bilibili.refreshBilibiliStatus}
           onOpenBilibiliDialog={() => setIsBilibiliDialogOpen(true)}
+          onBilibiliLogout={bilibili.logoutBilibili}
           onOpenAbout={() => setIsAboutOpen(true)}
           onLogout={auth.handleLogout}
           showLogout={!VIEWER_MODE_ENABLED}

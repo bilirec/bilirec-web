@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "next-themes";
 import {
@@ -21,6 +22,16 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { DiskUsageDisplay } from "@/components/DiskUsageDisplay";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog";
 import { useLanguage } from "@/hooks/use-language";
 import type { AppLanguage } from "@/lib/language";
 import type {
@@ -28,7 +39,6 @@ import type {
   DiskUsage,
   ServerVersionResult
 } from "@/lib/types";
-import { VIEWER_MODE_ENABLED } from "@/lib/viewer-mode";
 
 interface AppHeaderProps {
   diskUsage: DiskUsage | null;
@@ -37,9 +47,10 @@ interface AppHeaderProps {
   bilibiliAuthStatus: BilibiliAuthStatus | null;
   onRefreshBilibiliStatus: () => Promise<BilibiliAuthStatus | null>;
   onOpenBilibiliDialog: () => void;
+  onBilibiliLogout: () => Promise<void>;
   onOpenAbout: () => void;
   onLogout: () => void;
-  showLogout: boolean; // = !VIEWER_MODE_ENABLED
+  showLogout: boolean; // false in viewer mode (App passes !VIEWER_MODE_ENABLED)
   showServerOutdatedBadge: boolean;
 }
 
@@ -100,45 +111,63 @@ function LanguageMenuItems() {
   );
 }
 
-/** Bilibili account summary + switch button shared by both menus. */
+/** Bilibili account summary + switch/logout buttons shared by both menus. */
 function BilibiliAccountPanel({
   status,
-  onOpenDialog
+  onOpenDialog,
+  onRequestLogout
 }: {
   status: BilibiliAuthStatus | null;
   onOpenDialog: () => void;
+  onRequestLogout: () => void;
 }) {
   const { t } = useTranslation();
+  const authenticated = Boolean(status?.authenticated);
+  const logoutDisabled =
+    status?.state === "awaiting_qr" || status?.state === "authenticating";
 
   return (
     <div className="px-3 py-3 flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
-          status?.authenticated ? 'bg-green-500' : 'bg-muted-foreground/40'
+          authenticated ? 'bg-green-500' : 'bg-muted-foreground/40'
         }`}>
-          {status?.authenticated
-            ? (status.account?.uname?.[0]?.toUpperCase() ?? 'B')
+          {authenticated
+            ? (status?.account?.uname?.[0]?.toUpperCase() ?? 'B')
             : 'B'}
         </div>
         <div className="flex flex-col min-w-0">
           <span className="text-xs text-muted-foreground">
-            {status?.authenticated ? t("bilibiliAuth.loggedIn") : t("bilibiliAuth.notLoggedIn")}
+            {authenticated ? t("bilibiliAuth.loggedIn") : t("bilibiliAuth.notLoggedIn")}
           </span>
           <span className="text-sm font-medium text-foreground break-all">
-            {status?.authenticated
-              ? (status.account?.uname || '-')
+            {authenticated
+              ? (status?.account?.uname || '-')
               : '-'}
           </span>
         </div>
       </div>
-      <Button
-        onClick={onOpenDialog}
-        size="sm"
-        variant={status?.authenticated ? 'outline' : 'default'}
-        className="cursor-pointer w-full"
-      >
-        {status?.authenticated ? t("bilibiliAuth.switchAccount") : t("bilibiliAuth.login")}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          onClick={onOpenDialog}
+          size="sm"
+          variant={authenticated ? 'outline' : 'default'}
+          className="cursor-pointer min-w-0 flex-1 px-2"
+        >
+          {authenticated ? t("bilibiliAuth.switchAccount") : t("bilibiliAuth.login")}
+        </Button>
+        {authenticated ? (
+          <Button
+            onClick={onRequestLogout}
+            size="sm"
+            variant="outline"
+            disabled={logoutDisabled}
+            className="cursor-pointer min-w-0 flex-1 px-2 text-destructive hover:text-destructive"
+          >
+            {t("bilibiliAuth.logout")}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -149,6 +178,7 @@ export function AppHeader({
   bilibiliAuthStatus,
   onRefreshBilibiliStatus,
   onOpenBilibiliDialog,
+  onBilibiliLogout,
   onOpenAbout,
   onLogout,
   showLogout,
@@ -156,6 +186,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const { t } = useTranslation();
   const { theme, resolvedTheme } = useTheme();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const ThemeTriggerIcon =
     theme === "dark"
@@ -227,10 +258,11 @@ export function AppHeader({
                     <UserIcon size={18} />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuContent align="end" className="w-60">
                   <BilibiliAccountPanel
                     status={bilibiliAuthStatus}
                     onOpenDialog={onOpenBilibiliDialog}
+                    onRequestLogout={() => setLogoutConfirmOpen(true)}
                   />
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -282,12 +314,13 @@ export function AppHeader({
                   <GearIcon size={18} />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent align="end" className="w-60">
                 {bilibiliButtonVisible && (
                   <>
                     <BilibiliAccountPanel
                       status={bilibiliAuthStatus}
                       onOpenDialog={onOpenBilibiliDialog}
+                      onRequestLogout={() => setLogoutConfirmOpen(true)}
                     />
                     <DropdownMenuSeparator />
                   </>
@@ -321,6 +354,31 @@ export function AppHeader({
           ) : null}
         </div>
       </div>
+
+      <AlertDialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("bilibiliAuth.logoutConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("bilibiliAuth.logoutConfirmDescription")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="cursor-pointer">
+              {t("actions.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="cursor-pointer"
+              onClick={() => {
+                setLogoutConfirmOpen(false);
+                void onBilibiliLogout();
+              }}
+            >
+              {t("bilibiliAuth.logout")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
