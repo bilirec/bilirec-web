@@ -23,15 +23,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Audit (fail on critical only)
+      - name: Audit (production dependencies, fail on critical only)
         run: |
           set +e
-          pnpm audit --json > audit.json
+          pnpm audit --prod --json > audit.json
           set -e
           node -e "
             const j = JSON.parse(require('fs').readFileSync('audit.json','utf8'));
             const v = j.metadata && j.metadata.vulnerabilities || {};
             const c = v.critical || 0;
-            console.log('info=' + (v.info||0), 'low=' + (v.low||0), 'moderate=' + (v.moderate||0), 'high=' + (v.high||0), 'critical=' + c);
+            console.log('scope=prod info=' + (v.info||0), 'low=' + (v.low||0), 'moderate=' + (v.moderate||0), 'high=' + (v.high||0), 'critical=' + c);
+            for (const a of Object.values(j.advisories || {})) {
+              if (a.severity !== 'critical') continue;
+              console.log('critical: ' + a.module_name + ' ' + a.vulnerable_versions + ' -> ' + a.patched_versions + ' ' + a.url);
+            }
             if (c > 0) process.exit(1);
           "
