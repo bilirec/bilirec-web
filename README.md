@@ -15,6 +15,8 @@ Bilibili 直播录制管理 Web 界面（PWA），连接 [bilirec](https://githu
 - [开发与自架（Cloudflare）](https://www.bilirec.org/zh-cn/development/web/#自行部署cloudflare)
 - [Web 界面使用说明](https://www.bilirec.org/zh-cn/guides/web-ui/)
 
+官方前端只与较新的后端搭配使用，可兼容的最低后端版本会随更新逐步提高。停留在更旧的后端时，请自行部署较早的 bilirec-web。
+
 ## 文档
 
 | 主题 | 链接 |
