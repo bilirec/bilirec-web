@@ -26,9 +26,11 @@ import type {
 } from "./types";
 import { sharedStore } from "./shared-store";
 import {
+  BackendTooOldError,
   BackendUnreachableError,
+  getHttpStatus,
+  isBackendBelowMinRecording,
   isLoginResponse,
-  isMissingVersionEndpoint,
   isRoomIdList,
   isServerVersionResult
 } from "./backend";
@@ -153,17 +155,22 @@ class ApiClient {
    * Confirms the configured URL is a working bilirec API before treating the
    * session as authenticated. GET /version fingerprints the backend; GET
    * /record/list proves the session can call a protected JSON endpoint.
-   * Older builds without /version are accepted if /record/list is a number[].
+   * A missing /version or a current version below v0.3.0 throws BackendTooOldError.
+   * An empty current (dev build without an embedded version) is allowed.
    */
-  async probeBackend(): Promise<ServerVersionResult | null> {
+  async probeBackend(): Promise<ServerVersionResult> {
     return this.runWithoutUnauthorizedEvent(async () => {
-      let version: ServerVersionResult | null = null;
+      let version: ServerVersionResult;
       try {
         version = await this.getVersion();
       } catch (error) {
-        if (!isMissingVersionEndpoint(error)) {
-          throw error;
+        if (getHttpStatus(error) === 404) {
+          throw new BackendTooOldError("", true);
         }
+        throw error;
+      }
+      if (isBackendBelowMinRecording(version.current)) {
+        throw new BackendTooOldError(version.current, false, version.url);
       }
       await this.getRecords();
       return version;
@@ -175,16 +182,8 @@ class ApiClient {
     if (uniqueRoomIds.length === 0) {
       return {};
     }
-    const response = await this.client.post<Record<string, RecorderStats> | { stats: Record<string, RecorderStats> }>(`/record/stats`, { room_ids: uniqueRoomIds });
-    if (this.isRecordStatsWithField(response.data)) {
-      return response.data.stats ?? {};
-    } else {
-      return response.data ?? {};
-    }
-  }
-
-  isRecordStatsWithField(data: Record<string, RecorderStats> | { stats: Record<string, RecorderStats> }): data is { stats: Record<string, RecorderStats> } {
-    return "stats" in data;
+    const response = await this.client.post<Record<string, RecorderStats>>(`/record/stats`, { room_ids: uniqueRoomIds });
+    return response.data ?? {};
   }
 
   async getRecordTasks(): Promise<RecordTask[]> {
@@ -228,31 +227,29 @@ class ApiClient {
   }
 
   async startRecord(data: StartRecordRequest): Promise<void> {
-    const roomId = data.roomId;
-    const params: Record<string, number | boolean | string> = {};
+    const body: Record<string, number | boolean | string[]> = {};
     if (data.durationMinutes !== undefined) {
-      params.duration_minutes = data.durationMinutes;
+      body.duration_minutes = data.durationMinutes;
     }
     if (data.qn !== undefined) {
-      params.qn = data.qn;
+      body.qn = data.qn;
     }
     if (data.onlyAudio) {
-      params.only_audio = true;
+      body.only_audio = true;
     }
     if (data.recordDanmaku) {
-      params.record_danmaku = true;
+      body.record_danmaku = true;
     }
     if (data.recordSubtitle) {
-      params.record_subtitle = true;
+      body.record_subtitle = true;
     }
     if (data.deleteOldestOnLowDisk) {
-      params.delete_oldest_on_low_disk = true;
+      body.delete_oldest_on_low_disk = true;
     }
     if (data.streamProfiles?.length) {
-      params.stream_profile = data.streamProfiles.join(',')
+      body.stream_profiles = data.streamProfiles;
     }
-    // undefined omits the request body; null would send the literal "null" (HasBody true).
-    await this.client.post(`/record/${roomId}/start`, undefined, { params });
+    await this.client.post(`/record/${data.roomId}/start`, body);
   }
 
   async stopRecord(roomId: number): Promise<void> {
@@ -606,16 +603,8 @@ class ApiClient {
       return {};
     }
     const uniqueRoomIds = Array.from(new Set(roomIds.filter((id) => Number.isFinite(id))));
-    const response = await this.client.post<Record<string, RecordStatus> | { statuses: Record<string, RecordStatus> }>(`/record/statuses`, { room_ids: uniqueRoomIds });
-    if (this.isRecordStatusWithField(response.data)) {
-      return response.data.statuses ?? {};
-    } else {
-      return response.data ?? {};
-    }
-  }
-
-  isRecordStatusWithField(data: Record<string, RecordStatus> | { statuses: Record<string, RecordStatus> }): data is { statuses: Record<string, RecordStatus> } {
-    return "statuses" in data;
+    const response = await this.client.post<Record<string, RecordStatus>>(`/record/statuses`, { room_ids: uniqueRoomIds });
+    return response.data ?? {};
   }
 
   // Room subscription methods

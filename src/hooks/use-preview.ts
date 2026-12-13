@@ -44,9 +44,9 @@ export function previewSseType(raw: string): string | undefined {
 
 /**
  * Returns the status proving the room is not previewable, or null.
- * 409: room has no active previewable recording segment.
- * 404: backend predates the /preview routes (e.g. bilirec v0.3.2); treat as
- * unavailable so the preview session ends instead of retrying forever.
+ * 404: no previewable recording right now (also returned by backends that have no /preview routes).
+ * 409: v0.4.0 through v0.5.0 used this status for the same condition.
+ * Both end the preview session so playback does not retry forever.
  */
 async function previewUnavailableStatus(roomId: number): Promise<number | null> {
   try {

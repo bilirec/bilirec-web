@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api";
+import { BackendTooOldError } from "@/lib/backend";
 import { stopLiveNotifications } from "@/lib/notifications";
 import { storage } from "@/lib/storage";
 import type {
@@ -20,6 +21,7 @@ import {
 interface UseAuthSessionOptions {
   onVersion: (version: ServerVersionResult | null) => void;
   onDiskUsage: (usage: DiskUsage) => void;
+  onBackendTooOld: (error: BackendTooOldError) => void;
 }
 
 /**
@@ -30,7 +32,8 @@ interface UseAuthSessionOptions {
  */
 export function useAuthSession({
   onVersion,
-  onDiskUsage
+  onDiskUsage,
+  onBackendTooOld
 }: UseAuthSessionOptions) {
   const { t } = useTranslation();
 
@@ -47,8 +50,10 @@ export function useAuthSession({
   // (potentially unstable) caller functions.
   const onVersionRef = useRef(onVersion);
   const onDiskUsageRef = useRef(onDiskUsage);
+  const onBackendTooOldRef = useRef(onBackendTooOld);
   onVersionRef.current = onVersion;
   onDiskUsageRef.current = onDiskUsage;
+  onBackendTooOldRef.current = onBackendTooOld;
 
   const fetchInitialDiskUsage = useCallback(async () => {
     try {
@@ -100,8 +105,13 @@ export function useAuthSession({
           await fetchInitialDiskUsage();
         });
       } catch (error) {
-        console.error("Viewer mode connect failed:", error);
-        setIsAuthenticated(false);
+        if (error instanceof BackendTooOldError) {
+          onBackendTooOldRef.current(error);
+          setIsAuthenticated(true);
+        } else {
+          console.error("Viewer mode connect failed:", error);
+          setIsAuthenticated(false);
+        }
       } finally {
         if (showChecking) {
           setIsCheckingAuth(false);
@@ -132,7 +142,13 @@ export function useAuthSession({
           await fetchInitialDiskUsage();
         }
       } catch (error) {
-        console.error("Auth check failed:", error);
+        if (error instanceof BackendTooOldError) {
+          // Keep the session so the main screen stays put; the dialog blocks it.
+          onBackendTooOldRef.current(error);
+          setIsAuthenticated(true);
+        } else {
+          console.error("Auth check failed:", error);
+        }
       } finally {
         setIsCheckingAuth(false);
       }

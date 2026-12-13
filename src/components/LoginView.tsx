@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
 import { apiClient } from '@/lib/api'
-import { BackendUnreachableError, getHttpStatus } from '@/lib/backend'
+import { BackendTooOldError, BackendUnreachableError, getHttpStatus } from '@/lib/backend'
 import { storage } from '@/lib/storage'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -36,6 +36,11 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
     err: unknown,
     context: 'no-credentials' | 'after-login' | 'login-fallback'
   ) => {
+    if (err instanceof BackendTooOldError) {
+      // Stay on this screen so the address can be changed.
+      toast.error(t('login.backendTooOldTitle'))
+      return
+    }
     const status = getHttpStatus(err)
     if (status === 401) {
       if (context === 'no-credentials') {
