@@ -14,7 +14,11 @@ import type { LoginResponse, ServerVersionResult } from '@/lib/types'
 import { isValidServerUrl } from '@/lib/utils'
 
 interface LoginViewProps {
-  onLoginSuccess: (response: LoginResponse, version: ServerVersionResult | null) => void
+  onLoginSuccess: (
+    response: LoginResponse,
+    version: ServerVersionResult | null,
+    backendTooOld?: BackendTooOldError
+  ) => void
 }
 
 export function LoginView({ onLoginSuccess }: LoginViewProps) {
@@ -36,11 +40,6 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
     err: unknown,
     context: 'no-credentials' | 'after-login' | 'login-fallback'
   ) => {
-    if (err instanceof BackendTooOldError) {
-      // Stay on this screen so the address can be changed.
-      toast.error(t('login.backendTooOldTitle'))
-      return
-    }
     const status = getHttpStatus(err)
     if (status === 401) {
       if (context === 'no-credentials') {
@@ -96,6 +95,11 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
             toast.success(t('login.connectNoAuth'))
             onLoginSuccess({ user: '', role: 'admin' }, version)
           } catch (err: unknown) {
+            if (err instanceof BackendTooOldError) {
+              // Enter the main UI anyway; the blocking dialog explains the problem.
+              onLoginSuccess({ user: '', role: 'admin' }, null, err)
+              return
+            }
             console.error('Unauthenticated access failed:', err)
             toastProbeError(err, 'no-credentials')
           }
@@ -109,6 +113,10 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
             const version = await apiClient.probeBackend()
             onLoginSuccess(result, version)
           } catch (err: unknown) {
+            if (err instanceof BackendTooOldError) {
+              onLoginSuccess(result, null, err)
+              return
+            }
             console.error('Backend probe after login failed:', err)
             toastProbeError(err, 'after-login')
           }
@@ -121,8 +129,12 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
           toast.success(t('login.connectNoAuth'))
           onLoginSuccess({ user: '', role: 'admin' }, version)
         } catch (err: unknown) {
+          if (err instanceof BackendTooOldError) {
+            onLoginSuccess({ user: '', role: 'admin' }, null, err)
+            return
+          }
           console.error('Unauthenticated access failed:', err)
-            toastProbeError(err, 'login-fallback')
+          toastProbeError(err, 'login-fallback')
         }
       })
     } catch (error: unknown) {

@@ -184,7 +184,8 @@ export function useAuthSession({
 
   const handleLoginSuccess = (
     response: LoginResponse,
-    version: ServerVersionResult | null
+    version: ServerVersionResult | null,
+    backendTooOld?: BackendTooOldError
   ) => {
     const role = response.role || "admin";
     const user = response.user || "";
@@ -194,6 +195,9 @@ export function useAuthSession({
     setUserName(user);
     if (version) {
       onVersionRef.current(version);
+    }
+    if (backendTooOld) {
+      onBackendTooOldRef.current(backendTooOld);
     }
     setIsAuthenticated(true);
     if (user) {

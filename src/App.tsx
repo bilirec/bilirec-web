@@ -18,7 +18,7 @@ import { useLanguage } from "@/hooks/use-language";
 import { getStoredLanguage, type AppLanguage } from "@/lib/language";
 import { Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import type { DiskUsage, ServerVersionResult } from "@/lib/types";
+import type { DiskUsage, LoginResponse, ServerVersionResult } from "@/lib/types";
 import { BackendTooOldError } from "@/lib/backend";
 import { maybeAutoCheckVersion } from "@/lib/server-version";
 import { RoleContext } from "@/lib/role-context";
@@ -91,6 +91,14 @@ function App() {
 
   const handleServerVersionResult = (result: ServerVersionResult) => {
     setServerVersion(result);
+  };
+
+  const handleLoginSuccess = (
+    response: LoginResponse,
+    version: ServerVersionResult | null,
+    backendTooOld?: BackendTooOldError
+  ) => {
+    auth.handleLoginSuccess(response, version, backendTooOld);
   };
 
   const handleTabChange = (tab: AppTab) => {
@@ -203,7 +211,7 @@ function App() {
 
     return (
       <>
-        <LoginView onLoginSuccess={auth.handleLoginSuccess} />
+        <LoginView onLoginSuccess={handleLoginSuccess} />
         <Toaster richColors position="top-center" />
       </>
     );
