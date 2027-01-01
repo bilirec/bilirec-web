@@ -194,22 +194,24 @@ export function RecordCard({ task, onStop }: RecordCardProps) {
 
             <div className="flex flex-col flex-1 min-w-0 w-full">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex max-w-full min-w-0 items-center gap-1.5">
-                    <p className="min-w-0 flex-1 truncate font-semibold text-card-foreground record-title">
-                      { task.roomInfo?.uname ?? t('recordCard.roomFallback', { roomId: task.roomInfo?.room_id })}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-                      title={t('recordCard.copyRoomIdTitle', { roomId })}
-                      aria-label={t('recordCard.copyRoomIdAria', { roomId })}
-                      onClick={handleCopyRoomId}
-                    >
-                      <CopySimpleIcon size={12} />
-                    </Button>
+                <div className="min-w-0 flex-1">
+                  <div className="flex max-w-full items-center gap-1.5">
+                    <div className="min-w-0 flex items-center gap-1.5">
+                      <p className="font-semibold text-card-foreground truncate record-title max-w-[13.5rem] sm:max-w-[15rem] lg:max-w-[17rem]">
+                        { task.roomInfo?.uname ?? t('recordCard.roomFallback', { roomId: task.roomInfo?.room_id })}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                        title={t('recordCard.copyRoomIdTitle', { roomId })}
+                        aria-label={t('recordCard.copyRoomIdAria', { roomId })}
+                        onClick={handleCopyRoomId}
+                      >
+                        <CopySimpleIcon size={12} />
+                      </Button>
+                    </div>
                   </div>
                   <div className="flex w-fit max-w-full items-center gap-1.5">
                     <p className="min-w-0 truncate text-sm text-muted-foreground">
