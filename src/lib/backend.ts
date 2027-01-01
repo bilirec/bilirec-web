@@ -36,8 +36,38 @@ export function isRoomIdList(data: unknown): data is number[] {
   );
 }
 
-export function isMissingVersionEndpoint(error: unknown): boolean {
-  return isAxiosError(error) && error.response?.status === 404;
+/** Oldest backend that can still start, stop, and list recordings with this web app. */
+const MIN_RECORDING_BACKEND = [0, 3, 0] as const
+
+/**
+ * True when current is a semver strictly below v0.3.0.
+ * Empty or non-semver strings (local dev builds) are allowed.
+ */
+export function isBackendBelowMinRecording(current: string | undefined): boolean {
+  const match = (current ?? "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/)
+  if (!match) return false
+  const parts = [Number(match[1]), Number(match[2]), Number(match[3])]
+  for (let i = 0; i < 3; i++) {
+    if (parts[i] !== MIN_RECORDING_BACKEND[i]) {
+      return parts[i] < MIN_RECORDING_BACKEND[i]
+    }
+  }
+  return false
+}
+
+/** Connected backend cannot perform basic recording with this web app. */
+export class BackendTooOldError extends Error {
+  readonly current: string
+  readonly missingVersion: boolean
+  readonly releaseUrl: string
+
+  constructor(current: string, missingVersion: boolean, releaseUrl = "") {
+    super("backend below minimum recording version")
+    this.name = "BackendTooOldError"
+    this.current = current
+    this.missingVersion = missingVersion
+    this.releaseUrl = releaseUrl
+  }
 }
 
 export function getHttpStatus(error: unknown): number | undefined {

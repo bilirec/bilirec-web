@@ -40,7 +40,7 @@ export interface RecordTask {
   status: 'recording' | 'recovering' | 'idle'
   fileName?: string
   fileSize?: number
-  /** Cumulative bytes downloaded from the stream in this session (backend >= with bytes_read). */
+  /** Cumulative bytes downloaded from the stream in this session. */
   bytesRead?: number
   recordDanmaku?: boolean
   recordSubtitle?: boolean
@@ -96,7 +96,7 @@ export interface StreamIoRate {
 }
 
 export interface RecorderStats {
-  /** Cumulative bytes downloaded from the stream. Absent on older backends. */
+  /** Cumulative bytes downloaded from the stream. */
   bytes_read?: number
   bytes_written: number
   danmaku_bytes_written?: number

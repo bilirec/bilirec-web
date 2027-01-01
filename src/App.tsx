@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LoginView } from "@/components/LoginView";
+import { BackendTooOldDialog } from "@/components/BackendTooOldDialog";
 import { AppHeader } from "@/components/AppHeader";
 import { ViewerConnectScreen } from "@/components/ViewerConnectScreen";
 import { RecordsView } from "@/components/RecordsView";
@@ -17,7 +18,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { getStoredLanguage, type AppLanguage } from "@/lib/language";
 import { Toaster } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import type { DiskUsage, ServerVersionResult } from "@/lib/types";
+import type { DiskUsage, LoginResponse, ServerVersionResult } from "@/lib/types";
+import { BackendTooOldError } from "@/lib/backend";
 import { maybeAutoCheckVersion } from "@/lib/server-version";
 import { RoleContext } from "@/lib/role-context";
 import { ANALYTICS_ENABLED, isReportableAnalyticsVersion } from "@/lib/analytics";
@@ -57,14 +59,20 @@ function App() {
   );
   const [pinnedRoomId, setPinnedRoomId] = useState<number | null>(null);
   const [serverVersion, setServerVersion] = useState<ServerVersionResult | null>(null);
+  const [blockedBackend, setBlockedBackend] = useState<BackendTooOldError | null>(null);
   const [diskUsage, setDiskUsage] = useState<DiskUsage | null>(null);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isBilibiliDialogOpen, setIsBilibiliDialogOpen] = useState(false);
   const [isDocumentFullscreen, setIsDocumentFullscreen] = useState(false);
 
   const auth = useAuthSession({
-    onVersion: setServerVersion,
-    onDiskUsage: setDiskUsage
+    onVersion: (version) => {
+      // A successful probe means the server is usable again; drop any stale block.
+      if (version) setBlockedBackend(null);
+      setServerVersion(version);
+    },
+    onDiskUsage: setDiskUsage,
+    onBackendTooOld: setBlockedBackend
   });
   const { isAuthenticated, isCheckingAuth, userRole, userName, isReadOnly } = auth;
 
@@ -83,6 +91,14 @@ function App() {
 
   const handleServerVersionResult = (result: ServerVersionResult) => {
     setServerVersion(result);
+  };
+
+  const handleLoginSuccess = (
+    response: LoginResponse,
+    version: ServerVersionResult | null,
+    backendTooOld?: BackendTooOldError
+  ) => {
+    auth.handleLoginSuccess(response, version, backendTooOld);
   };
 
   const handleTabChange = (tab: AppTab) => {
@@ -195,7 +211,7 @@ function App() {
 
     return (
       <>
-        <LoginView onLoginSuccess={auth.handleLoginSuccess} />
+        <LoginView onLoginSuccess={handleLoginSuccess} />
         <Toaster richColors position="top-center" />
       </>
     );
@@ -265,7 +281,7 @@ function App() {
                 transition={{ duration: 0.2 }}
                 className="h-full"
               >
-                {activeTab === "records" ? (
+                {blockedBackend ? null : activeTab === "records" ? (
                   <RecordsView />
                 ) : activeTab === "files" ? (
                   <FilesView />
@@ -282,6 +298,9 @@ function App() {
         <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
         <NetworkStatusToaster />
         <Toaster richColors position="top-center" />
+        {blockedBackend ? (
+          <BackendTooOldDialog error={blockedBackend} />
+        ) : null}
       </div>
     </RoleContext.Provider>
   );

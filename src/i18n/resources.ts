@@ -64,7 +64,11 @@ export const resources = {
         errorLoginInvalid: "登入失敗，請檢查用戶名和密碼",
         errorConnect: "連線失敗，請檢查伺服器地址",
         errorNotBackend: "無法確認這是 bilirec 後端，請填入實際的錄製服務地址",
-        errorLoginGeneral: "登入失敗，請檢查伺服器地址和憑證"
+        errorLoginGeneral: "登入失敗，請檢查伺服器地址和憑證",
+        backendTooOldTitle: "你的後端伺服器版本過舊，請儘快更新",
+        backendTooOldBody: "官方 Web 界面現最低適配版本已調整為 v0.3.0，請儘快更新到最新版本。如你欲打算停留舊版本，請考慮自行部署 bilirec-web。",
+        backendTooOldCurrent: "目前版本：{{version}}",
+        backendTooOldRelease: "下載最新版本"
       },
       bilibiliAuth: {
         title: "Bilibili 登入",
@@ -661,7 +665,11 @@ export const resources = {
         errorLoginInvalid: "登录失败，请检查用户名和密码",
         errorConnect: "连接失败，请检查服务器地址",
         errorNotBackend: "无法确认这是 bilirec 后端，请填入实际的录制服务地址",
-        errorLoginGeneral: "登录失败，请检查服务器地址和凭据"
+        errorLoginGeneral: "登录失败，请检查服务器地址和凭据",
+        backendTooOldTitle: "你的后端服务器版本过旧，请尽快更新",
+        backendTooOldBody: "官方 Web 界面现最低适配版本已调整为 v0.3.0，请尽快更新到最新版本。如你欲打算停留旧版本，请考虑自行部署 bilirec-web。",
+        backendTooOldCurrent: "当前版本：{{version}}",
+        backendTooOldRelease: "下载最新版本"
       },
       bilibiliAuth: {
         title: "Bilibili 登录",
