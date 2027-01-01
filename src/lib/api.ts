@@ -4,7 +4,6 @@ import type {
   PresignedMediaUrl,
   RecordTask,
   StartRecordRequest,
-  RecordInfo,
   ConvertQueue,
   ShareFileInfo,
   RoomInfo,
@@ -591,11 +590,6 @@ class ApiClient {
     const uniqueRoomIds = Array.from(new Set(roomIds.filter((id) => Number.isFinite(id))));
     const response = await this.client.post<Record<string, RoomInfo>>(`/room/infos`, { room_ids: uniqueRoomIds });
     return response.data ?? {};
-  }
-
-  async getRecordStatus(roomId: number): Promise<RecordInfo> {
-    const response = await this.client.get<RecordInfo>(`/record/${roomId}/status`);
-    return response.data;
   }
 
   async getRecordStatuses(roomIds: number[]): Promise<Record<string, RecordStatus>> {
